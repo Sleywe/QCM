@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1220">
+  <title>QCM Officiel QuizzBox</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <style>
+    :root {
+      --bg:#07111f; --panel:#0d1b2a; --panel2:#12243a; --text:#f4f8fc;
+      --muted:#a9b7c7; --accent:#38bdf8; --green:#22c55e; --green2:#dcfce7;
+      --red:#ef4444; --border:#29415c; --shadow:0 18px 55px rgba(0,0,0,.35);
+    }
+    * { box-sizing:border-box; }
+    body {
+      margin:0; min-height:100vh; color:var(--text); background:
+      radial-gradient(circle at top right, #123252 0, transparent 35%),
+      linear-gradient(160deg,#06101d,#0a1727 55%,#07111f);
+      font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    }
+    button { font:inherit; }
+    .app { max-width:860px; margin:auto; padding:18px 14px 40px; }
+    .topbar {
+      display:flex; gap:14px; align-items:center; justify-content:space-between;
+      position:sticky; top:0; z-index:10; padding:12px 0 14px;
+      backdrop-filter:blur(12px);
+    }
+    .brand h1 { margin:0; font-size:clamp(20px,4.8vw,32px); line-height:1.05; }
+    .brand p { margin:5px 0 0; color:var(--muted); font-size:13px; }
+    .counter {
+      min-width:88px; text-align:center; padding:9px 12px; border:1px solid var(--border);
+      border-radius:14px; background:rgba(13,27,42,.9); font-weight:800;
+    }
+    .progress { height:8px; background:#13263b; border-radius:999px; overflow:hidden; margin:2px 0 16px; }
+    .progress > div { height:100%; width:0; background:linear-gradient(90deg,var(--accent),var(--green)); transition:.25s; }
+    .card {
+      background:linear-gradient(180deg,rgba(18,36,58,.98),rgba(10,25,42,.98));
+      border:1px solid var(--border); border-radius:24px; box-shadow:var(--shadow); overflow:hidden;
+    }
+    .card-head { padding:18px 18px 12px; display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    .badge { padding:7px 10px; border-radius:999px; background:#082f49; color:#bae6fd; font-weight:800; font-size:12px; }
+    .hint { color:var(--muted); font-size:12px; text-align:right; }
+    .photo-shell {
+      margin:0 14px; background:#000; border-radius:18px; overflow:hidden; border:1px solid #314761;
+      position:relative;
+    }
+    .photo-viewport { overflow:hidden; width:100%; aspect-ratio:1/1; background:#020617; display:flex; align-items:center; }
+    .question-photo {
+      display:block; width:182%; max-width:none; height:auto; transform-origin:left center;
+      transition:width .35s ease, transform .35s ease; filter:contrast(1.03) saturate(.95);
+    }
+    .photo-shell.revealed .question-photo { width:100%; }
+    .cover-label {
+      position:absolute; right:10px; top:10px; padding:7px 10px; border-radius:999px;
+      background:rgba(2,6,23,.82); color:#cbd5e1; font-size:11px; font-weight:800;
+    }
+    .photo-shell.revealed { border:3px solid var(--green); }
+    .photo-shell.revealed .cover-label { background:var(--green); color:#052e16; }
+    .choices {
+      display:grid; grid-template-columns:repeat(auto-fit,minmax(74px,1fr));
+      gap:10px; padding:16px 14px 8px;
+    }
+    .choice {
+      border:1px solid #36506c; background:#10243a; color:#e8f0f8; border-radius:15px;
+      min-height:54px; font-weight:900; cursor:pointer; transition:.15s;
+    }
+    .choice:hover { transform:translateY(-1px); border-color:var(--accent); }
+    .choice.selected { background:#0c4a6e; border:2px solid var(--accent); color:#e0f2fe; }
+    .choice.locked.selected { background:#14532d; border-color:var(--green); color:#dcfce7; }
+    .correction {
+      display:none; margin:8px 14px 0; padding:13px 14px; border-radius:14px;
+      color:#052e16; background:var(--green2); border:1px solid #86efac; font-weight:800;
+    }
+    .correction.show { display:block; }
+    .actions { display:grid; grid-template-columns:1fr 1fr; gap:10px; padding:14px; }
+    .btn {
+      border:0; border-radius:15px; min-height:52px; font-weight:900; cursor:pointer;
+      padding:0 15px;
+    }
+    .btn-primary { background:var(--green); color:#052e16; }
+    .btn-secondary { background:#1e3a56; color:#e5eef7; border:1px solid #385674; }
+    .btn:disabled { opacity:.45; cursor:not-allowed; }
+    .footer-tools { display:flex; justify-content:center; gap:10px; margin-top:14px; flex-wrap:wrap; }
+    .small-btn { padding:10px 13px; border-radius:12px; border:1px solid var(--border); background:#0d1b2a; color:var(--muted); cursor:pointer; }
+    @media (max-width:520px) {
+      .actions { grid-template-columns:1fr; }
+      .photo-viewport { aspect-ratio:1/1.08; }
+      .question-photo { width:190%; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <h1>QCM Officiel QuizzBox</h1>
+        <p>Entraînement SSIAP / sécurité incendie avec correction officielle</p>
+      </div>
+      <div class="counter" id="counter">1 / 56</div>
+    </header>
+
+    <div class="progress"><div id="progressBar"></div></div>
+
+    <section class="card">
+      <div class="card-head">
+        <span class="badge" id="questionBadge">QUESTION 1</span>
+        <span class="hint">Une ou plusieurs réponses possibles</span>
+      </div>
+
+      <div class="photo-shell" id="photoShell">
+        <div class="photo-viewport">
+          <img id="questionPhoto" class="question-photo" alt="Photo de la question">
+        </div>
+        <span class="cover-label" id="coverLabel">Correction masquée</span>
+      </div>
+
+      <div class="choices" id="choices"></div>
+
+      <div class="correction" id="correction">
+        Correction officielle affichée en vert sur la photo. Compare-la avec ta sélection.
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-secondary" id="prevBtn">← Précédente</button>
+        <button class="btn btn-primary" id="mainBtn">Valider et voir la correction</button>
+      </div>
+    </section>
+
+    <div class="footer-tools">
+      <button class="small-btn" id="resetBtn">Réinitialiser la progression</button>
+      <button class="small-btn" id="fullscreenBtn">Plein écran</button>
+    </div>
+  </main>
+
+<script>
+const questions = [{"id": 1, "image": "assets/question_01.jpg", "options": 5}, {"id": 2, "image": "assets/question_02.jpg", "options": 6}, {"id": 3, "image": "assets/question_03.jpg", "options": 6}, {"id": 4, "image": "assets/question_04.jpg", "options": 5}, {"id": 5, "image": "assets/question_05.jpg", "options": 5}, {"id": 6, "image": "assets/question_06.jpg", "options": 6}, {"id": 7, "image": "assets/question_07.jpg", "options": 7}, {"id": 8, "image": "assets/question_08.jpg", "options": 6}, {"id": 9, "image": "assets/question_09.jpg", "options": 5}, {"id": 10, "image": "assets/question_10.jpg", "options": 6}, {"id": 11, "image": "assets/question_11.jpg", "options": 6}, {"id": 12, "image": "assets/question_12.jpg", "options": 5}, {"id": 13, "image": "assets/question_13.jpg", "options": 5}, {"id": 14, "image": "assets/question_14.jpg", "options": 6}, {"id": 15, "image": "assets/question_15.jpg", "options": 5}, {"id": 16, "image": "assets/question_16.jpg", "options": 4}, {"id": 17, "image": "assets/question_17.jpg", "options": 5}, {"id": 18, "image": "assets/question_18.jpg", "options": 6}, {"id": 19, "image": "assets/question_19.jpg", "options": 5}, {"id": 20, "image": "assets/question_20.jpg", "options": 5}, {"id": 21, "image": "assets/question_21.jpg", "options": 5}, {"id": 22, "image": "assets/question_22.jpg", "options": 5}, {"id": 23, "image": "assets/question_23.jpg", "options": 5}, {"id": 24, "image": "assets/question_24.jpg", "options": 5}, {"id": 25, "image": "assets/question_25.jpg", "options": 5}, {"id": 26, "image": "assets/question_26.jpg", "options": 6}, {"id": 27, "image": "assets/question_27.jpg", "options": 6}, {"id": 28, "image": "assets/question_28.jpg", "options": 5}, {"id": 29, "image": "assets/question_29.jpg", "options": 5}, {"id": 30, "image": "assets/question_30.jpg", "options": 5}, {"id": 31, "image": "assets/question_31.jpg", "options": 5}, {"id": 32, "image": "assets/question_32.jpg", "options": 6}, {"id": 33, "image": "assets/question_33.jpg", "options": 6}, {"id": 34, "image": "assets/question_34.jpg", "options": 6}, {"id": 35, "image": "assets/question_35.jpg", "options": 6}, {"id": 36, "image": "assets/question_36.jpg", "options": 7}, {"id": 37, "image": "assets/question_37.jpg", "options": 7}, {"id": 38, "image": "assets/question_38.jpg", "options": 6}, {"id": 39, "image": "assets/question_39.jpg", "options": 4}, {"id": 40, "image": "assets/question_40.jpg", "options": 5}, {"id": 41, "image": "assets/question_41.jpg", "options": 5}, {"id": 42, "image": "assets/question_42.jpg", "options": 5}, {"id": 43, "image": "assets/question_43.jpg", "options": 5}, {"id": 44, "image": "assets/question_44.jpg", "options": 5}, {"id": 45, "image": "assets/question_45.jpg", "options": 6}, {"id": 46, "image": "assets/question_46.jpg", "options": 5}, {"id": 47, "image": "assets/question_47.jpg", "options": 5}, {"id": 48, "image": "assets/question_48.jpg", "options": 5}, {"id": 49, "image": "assets/question_49.jpg", "options": 5}, {"id": 50, "image": "assets/question_50.jpg", "options": 5}, {"id": 51, "image": "assets/question_51.jpg", "options": 5}, {"id": 52, "image": "assets/question_52.jpg", "options": 5}, {"id": 53, "image": "assets/question_53.jpg", "options": 5}, {"id": 54, "image": "assets/question_54.jpg", "options": 5}, {"id": 55, "image": "assets/question_55.jpg", "options": 7}, {"id": 56, "image": "assets/question_56.jpg", "options": 6}];
+let current = Number(localStorage.getItem("qb_current") || 0);
+if (current < 0 || current >= questions.length) current = 0;
+let state = JSON.parse(localStorage.getItem("qb_state") || "{}");
+
+const photo = document.getElementById("questionPhoto");
+const shell = document.getElementById("photoShell");
+const choices = document.getElementById("choices");
+const correction = document.getElementById("correction");
+const mainBtn = document.getElementById("mainBtn");
+const prevBtn = document.getElementById("prevBtn");
+const counter = document.getElementById("counter");
+const badge = document.getElementById("questionBadge");
+const coverLabel = document.getElementById("coverLabel");
+const progressBar = document.getElementById("progressBar");
+
+function save() {
+  localStorage.setItem("qb_current", current);
+  localStorage.setItem("qb_state", JSON.stringify(state));
+}
+
+function render() {
+  const q = questions[current];
+  const qState = state[q.id] || { selected:[], revealed:false };
+  state[q.id] = qState;
+
+  photo.src = q.image;
+  photo.alt = `Question ${q.id}`;
+  counter.textContent = `${current + 1} / ${questions.length}`;
+  badge.textContent = `QUESTION ${q.id}`;
+  progressBar.style.width = `${((current + 1) / questions.length) * 100}%`;
+
+  shell.classList.toggle("revealed", qState.revealed);
+  correction.classList.toggle("show", qState.revealed);
+  coverLabel.textContent = qState.revealed ? "Correction en vert" : "Correction masquée";
+
+  choices.innerHTML = "";
+  for (let n = 1; n <= q.options; n++) {
+    const btn = document.createElement("button");
+    btn.className = "choice";
+    btn.textContent = `Réponse ${n}`;
+    if (qState.selected.includes(n)) btn.classList.add("selected");
+    if (qState.revealed) btn.classList.add("locked");
+    btn.disabled = qState.revealed;
+    btn.onclick = () => {
+      const idx = qState.selected.indexOf(n);
+      if (idx >= 0) qState.selected.splice(idx, 1);
+      else qState.selected.push(n);
+      save(); render();
+    };
+    choices.appendChild(btn);
+  }
+
+  prevBtn.disabled = current === 0;
+  mainBtn.disabled = !qState.revealed && qState.selected.length === 0;
+  mainBtn.textContent = qState.revealed
+    ? (current === questions.length - 1 ? "Recommencer le QCM" : "Question suivante →")
+    : "Valider et voir la correction";
+  save();
+}
+
+mainBtn.onclick = () => {
+  const q = questions[current];
+  const qState = state[q.id];
+  if (!qState.revealed) {
+    qState.revealed = true;
+  } else if (current < questions.length - 1) {
+    current++;
+  } else {
+    current = 0;
+  }
+  save(); render();
+  window.scrollTo({top:0, behavior:"smooth"});
+};
+
+prevBtn.onclick = () => {
+  if (current > 0) {
+    current--; save(); render();
+    window.scrollTo({top:0, behavior:"smooth"});
+  }
+};
+
+document.getElementById("resetBtn").onclick = () => {
+  if (confirm("Effacer toutes les réponses et recommencer ?")) {
+    state = {}; current = 0; save(); render();
+  }
+};
+
+document.getElementById("fullscreenBtn").onclick = async () => {
+  try {
+    if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+    else await document.exitFullscreen();
+  } catch (e) {}
+};
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("./service-worker.js").catch(() => {}));
+}
+render();
+</script>
+</body>
+</html>
